@@ -1,0 +1,1082 @@
+实验五1
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康饮水助手 - 实验五第一部分</title>
+    <style>
+        /* 基础样式 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            min-width: 640px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+        }
+        /* 页面容器 */
+        .page-container {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+        }
+        .page-container.active {
+            display: flex;
+        }
+        /* 头部导航 - 添加悬停动画效果 */
+        header {
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+        header:hover {
+            background: rgba(255,255,255,0.15);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        #notification-icon {
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+        #notification-icon:hover {
+            transform: scale(1.2) rotate(15deg);
+            color: #00cec9;
+        }
+        /* 主要内容区域 */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        /* 饮水进度显示 - 添加动画效果 */
+        .water-progress {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .progress-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(#00cec9 0% var(--progress, 75%), #dfe6e9 var(--progress, 75%) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            position: relative;
+            transition: background 0.5s ease;
+            animation: pulse-circle 3s infinite;
+        }
+        @keyframes pulse-circle {
+            0% { box-shadow: 0 0 0 0 rgba(0, 206, 201, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 206, 201, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 206, 201, 0); }
+        }
+        .progress-circle::before {
+            content: '';
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            background: #0984e3;
+            border-radius: 50%;
+            transition: transform 0.5s ease;
+        }
+        .progress-circle:hover::before {
+            transform: scale(1.05);
+        }
+        .progress-text {
+            position: relative;
+            z-index: 1;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .progress-subtext {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+  /* 轮播图容器 - 新添加的功能 */
+        .carousel-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto 30px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .carousel {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+            height: 180px;
+        }
+        .carousel-slide {
+            min-width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        .carousel-slide h3 {
+            margin-bottom: 10px;
+            color: #00cec9;
+            font-size: 20px;
+        }
+        .carousel-slide p {
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 80%;
+        }
+        /* 轮播图控制按钮 */
+        .carousel-control {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        .carousel-control:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-50%) scale(1.1);
+        }
+        .carousel-control.prev {
+            left: 10px;
+        }
+        .carousel-control.next {
+            right: 10px;
+        }
+        /* 轮播图指示器 */
+        .carousel-indicators {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            z-index: 10;
+        }
+        .carousel-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .carousel-indicator.active {
+            background: #00cec9;
+            transform: scale(1.2);
+        }
+        .carousel-indicator:hover {
+            background: rgba(255,255,255,0.5);
+        }
+        /* 快速记录按钮 */
+        .quick-actions {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .water-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            color: white;
+            font-size: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .water-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .water-btn:hover::before {
+            left: 100%;
+        }
+        .water-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .water-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.3);
+        }
+        .water-btn .icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+            transition: transform 0.3s;
+        }
+        .water-btn:hover .icon {
+            transform: scale(1.2);
+        }
+ /* 饮水信息 */
+        .water-info {
+            display: flex;
+            justify-content: space-between;
+            width: 300px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .water-info:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .info-item {
+            text-align: center;
+        }
+        .info-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        .info-value {
+            font-size: 18px;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+        .water-info:hover .info-value {
+            color: #00cec9;
+        }
+        /* 底部导航 - 添加悬停动画效果 */
+        footer {
+            height: 80px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        footer:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 3px;
+            background: #00cec9;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+        .nav-item:hover::after {
+            width: 80%;
+        }
+        .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-5px);
+        }
+        .nav-item.active {
+            background: rgba(255,255,255,0.2);
+        }
+        .nav-item.active::after {
+            width: 80%;
+        }
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+        .nav-item:hover .nav-icon {
+            transform: scale(1.2) rotate(5deg);
+            color: #00cec9;
+        }
+        /* 历史记录页面样式 */
+        .container {
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .week-chart {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .week-chart:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .chart-bar {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            height: 200px;
+            margin-top: 20px;
+        }
+        .bar {
+            width: 40px;
+            background: #00cec9;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            transition: height 0.5s ease, transform 0.3s;
+        }
+        .bar:hover {
+            transform: translateY(-5px);
+            background: #00b7b3;
+        }
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+        }
+        .history-list {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        .history-list:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .record-item:hover {
+            background: rgba(255,255,255,0.05);
+            padding-left: 10px;
+            padding-right: 10px;
+            border-radius: 8px;
+        }
+        .footer-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            margin-top: 10px;
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                min-width: auto;
+            }
+            .water-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 14px;
+            }
+            .quick-actions {
+                gap: 10px;
+            }
+            .water-info {
+                width: 100%;
+                max-width: 300px;
+            }
+            .carousel-container {
+                max-width: 100%;
+            }
+        }
+        /* 动画效果 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse {
+            animation: pulse 0.5s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div id="home-page" class="page-container active">
+        <header>
+            <span style="font-size: 20px; font-weight: bold;"> 饮水助手</span>
+            <span id="notification-icon" style="font-size: 20px; cursor: pointer;"></span>
+        </header>
+        <main>
+            <div class="water-progress">
+                <div class="progress-circle" id="progress-circle">
+                    <div class="progress-text">
+                        <div id="current-water">1500ml</div>
+                        <div class="progress-subtext">已饮用 / <span id="water-goal">2000</span>ml</div>
+                    </div>
+                </div>
+                <h2>今日饮水进度</h2>
+                <p id="progress-message">已完成 75%，继续加油！</p>
+            </div>
+ <!-- 轮播图容器 - 新添加的功能 -->
+            <div class="carousel-container">
+                <div class="carousel" id="carousel">
+                    <div class="carousel-slide">
+                        <h3> 饮水小贴士</h3>
+                        <p>早晨起床后喝一杯温水，有助于唤醒身体机能，促进新陈代谢。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3>⏰ 定时提醒</h3>
+                        <p>设置每2小时喝水一次，保持身体水分平衡，提高工作效率。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3> 记录习惯</h3>
+                        <p>记录每日饮水情况，形成健康习惯，让喝水变得更有趣。</p>
+                    </div>
+                    <div class="carousel-slide">
+                        <h3> 目标达成</h3>
+                        <p>设定合理的饮水目标，每天完成目标，保持身体健康活力。</p>
+                    </div>
+                </div>
+                <!-- 轮播图控制按钮 -->
+                <button class="carousel-control prev" id="carousel-prev">❮</button>
+                <button class="carousel-control next" id="carousel-next">❯</button>
+                <!-- 轮播图指示器 -->
+                <div class="carousel-indicators" id="carousel-indicators">
+                    <span class="carousel-indicator active" data-slide="0"></span>
+                    <span class="carousel-indicator" data-slide="1"></span>
+                    <span class="carousel-indicator" data-slide="2"></span>
+                    <span class="carousel-indicator" data-slide="3"></span>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <div class="water-btn" data-ml="200">
+                    <div class="icon">🥛</div>
+                    <div>200ml</div>
+                </div>
+                <div class="water-btn" data-ml="300">
+                    <div class="icon"></div>
+                    <div>300ml</div>
+                </div>
+                <div class="water-btn" data-ml="500">
+                    <div class="icon"></div>
+                    <div>500ml</div>
+                </div>
+            </div>
+            <div class="water-info">
+                <div class="info-item">
+                    <div class="info-label"> 上次饮水</div>
+                    <div class="info-value" id="last-drink">2小时前</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">⏰ 下次提醒</div>
+                    <div class="info-value" id="next-reminder">15分钟后</div>
+                </div>
+            </div>
+        </main>
+        <footer>
+            <div class="nav-item active" data-page="home">
+                <div class="nav-icon"></div>
+                <div>首页</div>
+            </div>
+            <div class="nav-item" data-page="history">
+                <div class="nav-icon"></div>
+                <div>记录</div>
+            </div>
+            <div class="nav-item" data-page="settings">
+                <div class="nav-icon">⚙️</div>
+                <div>设置</div>
+            </div>
+        </footer>
+    </div>
+    <!-- 历史记录页面 -->
+    <div id="history-page" class="page-container">
+        <div class="container">
+            <div class="header">
+                <h1> 饮水记录</h1>
+                <p>本周饮水统计</p>
+            </div>
+            <div class="week-chart">
+                <h3>本周完成情况</h3>
+                <div class="chart-bar" id="week-chart">
+                    <!-- 图表柱状图将通过JS动态生成 -->
+                </div>
+            </div>
+            <div class="history-list" id="history-list">
+                <h3>今日记录</h3>
+                <!-- 记录列表将通过JS动态生成 -->
+            </div>
+            <div class="footer-nav">
+                <div class="nav-item" data-page="home">
+                    <div class="nav-icon"></div>
+                    <div>首页</div>
+                </div>
+                <div class="nav-item active" data-page="history">
+                    <div class="nav-icon"></div>
+                    <div>记录</div>
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>设置</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+ // 第一部分：首页到历史记录界面的控制功能
+        // 应用程序状态
+        const appState = {
+            currentWater: 1500, // 当前饮水量（ml）
+            waterGoal: 2000, // 每日目标（ml）
+            lastDrinkTime: new Date(Date.now() - 2 * 60 * 60 * 1000), // 上次饮水时间（2小时前）
+            reminderInterval: 60, // 提醒间隔（分钟）
+            records: [], // 饮水记录
+            cupSizes: [200, 300, 500], // 杯量设置
+            settings: {
+                remindersEnabled: true,
+                soundEnabled: true,
+                vibrateEnabled: false,
+                theme: 'blue',
+                startTime: '08:00',
+                endTime: '22:00'
+            },
+            // 轮播图相关状态
+            carousel: {
+                currentSlide: 0,
+                totalSlides: 4,
+                autoPlay: true,
+                interval: 5000, // 5秒自动切换
+                intervalId: null
+            }
+        };
+        // 从本地存储加载数据
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('waterAssistantData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.assign(appState, data);
+                // 恢复日期对象
+                appState.lastDrinkTime = new Date(data.lastDrinkTime);
+                appState.records = data.records.map(record => ({
+                    ...record,
+                    time: new Date(record.time)
+                }));
+            }
+        }
+        // 保存数据到本地存储
+        function saveToLocalStorage() {
+            const dataToSave = {
+                ...appState,
+                lastDrinkTime: appState.lastDrinkTime,
+                records: appState.records.map(record => ({
+                    ...record,
+                    time: record.time
+                }))
+            };
+            localStorage.setItem('waterAssistantData', JSON.stringify(dataToSave));
+        }
+        // 初始化应用程序
+        function initApp() {
+            loadFromLocalStorage();
+            // 初始化UI
+            updateWaterProgress();
+            updateLastDrinkTime();
+            updateNextReminder();
+            updateWeekChart();
+            updateHistoryList();
+            // 初始化轮播图
+            initCarousel();
+            // 设置事件监听器
+            setupEventListeners();
+            // 设置提醒
+            setupReminders();
+            // 自动保存定时器
+            setInterval(saveToLocalStorage, 10000); // 每10秒自动保存一次
+        }
+        // 初始化轮播图
+        function initCarousel() {
+            // 设置初始位置
+            updateCarousel();
+            // 启动自动轮播
+            if (appState.carousel.autoPlay) {
+                startCarouselAutoPlay();
+            }
+            // 添加鼠标悬停暂停功能
+            const carouselContainer = document.querySelector('.carousel-container');
+            carouselContainer.addEventListener('mouseenter', () => {
+                stopCarouselAutoPlay();
+            });
+            carouselContainer.addEventListener('mouseleave', () => {
+                if (appState.carousel.autoPlay) {
+                    startCarouselAutoPlay();
+                }
+            });
+        }
+        // 更新轮播图
+        function updateCarousel() {
+            const carousel = document.getElementById('carousel');
+            const indicators = document.querySelectorAll('.carousel-indicator');
+            // 移动轮播图
+            carousel.style.transform = `translateX(-${appState.carousel.currentSlide * 100}%)`;
+            // 更新指示器
+            indicators.forEach((indicator, index) => {
+                if (index === appState.carousel.currentSlide) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            });
+        }
+        // 切换到下一张轮播图
+        function nextCarouselSlide() {
+            appState.carousel.currentSlide = (appState.carousel.currentSlide + 1) % appState.carousel.totalSlides;
+            updateCarousel();
+        }
+        // 切换到上一张轮播图
+        function prevCarouselSlide() {
+            appState.carousel.currentSlide = (appState.carousel.currentSlide - 1 + appState.carousel.totalSlides) % appState.carousel.totalSlides;
+            updateCarousel();
+        }
+        // 跳转到指定轮播图
+        function goToCarouselSlide(slideIndex) {
+            appState.carousel.currentSlide = slideIndex;
+            updateCarousel();
+        }
+        // 启动自动轮播
+        function startCarouselAutoPlay() {
+            stopCarouselAutoPlay(); // 先停止现有的定时器
+            appState.carousel.intervalId = setInterval(nextCarouselSlide, appState.carousel.interval);
+        }
+        // 停止自动轮播
+        function stopCarouselAutoPlay() {
+            if (appState.carousel.intervalId) {
+                clearInterval(appState.carousel.intervalId);
+                appState.carousel.intervalId = null;
+            }
+        }
+        // 更新饮水进度
+        function updateWaterProgress() {
+            const progress = (appState.currentWater / appState.waterGoal) * 100;
+            const progressCircle = document.getElementById('progress-circle');
+            const currentWaterEl = document.getElementById('current-water');
+            const waterGoalEl = document.getElementById('water-goal');
+            const progressMessageEl = document.getElementById('progress-message');
+            // 更新进度环
+            progressCircle.style.setProperty('--progress', `${progress}%`);
+            // 更新文本
+            currentWaterEl.textContent = `${appState.currentWater}ml`;
+            waterGoalEl.textContent = appState.waterGoal;
+            // 更新进度消息
+            let message = '';
+            if (progress >= 100) {
+                message = '恭喜！您已完成今日目标！';
+            } else if (progress >= 75) {
+                message = `已完成 ${Math.round(progress)}%，继续加油！`;
+            } else if (progress >= 50) {
+                message = `已完成 ${Math.round(progress)}%，保持节奏！`;
+            } else if (progress >= 25) {
+                message = `已完成 ${Math.round(progress)}%，继续努力！`;
+            } else {
+                message = `已完成 ${Math.round(progress)}%，开始行动吧！`;
+            }
+            progressMessageEl.textContent = message;
+            // 添加脉动动画
+            if (progress >= 100) {
+                progressCircle.classList.add('pulse');
+                setTimeout(() => progressCircle.classList.remove('pulse'), 500);
+            }
+        }
+        // 更新上次饮水时间
+        function updateLastDrinkTime() {
+            const lastDrinkEl = document.getElementById('last-drink');
+            const now = new Date();
+            const diffMs = now - appState.lastDrinkTime;
+            const diffMins = Math.floor(diffMs / 60000);
+            let text = '';
+            if (diffMins < 1) {
+                text = '刚刚';
+            } else if (diffMins < 60) {
+                text = `${diffMins}分钟前`;
+            } else {
+                const diffHours = Math.floor(diffMins / 60);
+                text = `${diffHours}小时前`;
+            }
+            lastDrinkEl.textContent = text;
+        }
+        // 更新下次提醒时间
+        function updateNextReminder() {
+            const nextReminderEl = document.getElementById('next-reminder');
+            if (!appState.settings.remindersEnabled) {
+                nextReminderEl.textContent = '提醒已关闭';
+                return;
+            }
+            const now = new Date();
+            const lastDrink = appState.lastDrinkTime;
+            const nextDrink = new Date(lastDrink.getTime() + appState.reminderInterval * 60000);
+            const diffMs = nextDrink - now;
+            if (diffMs <= 0) {
+                nextReminderEl.textContent = '该喝水了！';
+                showReminderNotification();
+            } else {
+                const diffMins = Math.ceil(diffMs / 60000);
+                nextReminderEl.textContent = `${diffMins}分钟后`;
+            }
+        }
+        // 更新周图表
+        function updateWeekChart() {
+            const weekChartEl = document.getElementById('week-chart');
+            const days = ['一', '二', '三', '四', '五', '六', '日'];
+            const today = new Date().getDay();
+            // 生成本周数据（模拟数据）
+            const weekData = days.map((day, index) => {
+                let value = 0;
+                if (index === (today + 6) % 7) { // 今天
+                    value = appState.currentWater;
+                } else {
+                    // 生成随机数据
+                    value = Math.min(appState.waterGoal, Math.floor(Math.random() * appState.waterGoal * 1.2));
+                }
+                return { day, value };
+            });
+            // 清空图表
+            weekChartEl.innerHTML = '';
+            // 添加柱状图
+            weekData.forEach(data => {
+                const height = (data.value / appState.waterGoal) * 150;
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = `${height}px`;
+                bar.innerHTML = `
+                    <div class="bar-value" style="position: absolute; top: -25px; left: 0; right: 0; text-align: center; font-size: 12px;">${data.value}ml</div>
+                    <div class="bar-label">${data.day}</div>
+                `;
+                weekChartEl.appendChild(bar);
+            });
+        }
+// 更新历史记录列表
+        function updateHistoryList() {
+            const historyListEl = document.getElementById('history-list');
+            // 清空列表（保留标题）
+            const title = historyListEl.querySelector('h3');
+            historyListEl.innerHTML = '';
+            if (title) historyListEl.appendChild(title);
+            // 获取今天的记录
+            const today = new Date().toDateString();
+            const todayRecords = appState.records.filter(record => 
+                record.time.toDateString() === today
+            ).sort((a, b) => b.time - a.time);
+            // 添加记录
+            if (todayRecords.length === 0) {
+                const emptyMsg = document.createElement('p');
+                emptyMsg.textContent = '今天还没有饮水记录，快去喝水吧！';
+                emptyMsg.style.textAlign = 'center';
+                emptyMsg.style.opacity = '0.7';
+                historyListEl.appendChild(emptyMsg);
+            } else {
+                todayRecords.forEach(record => {
+                    const recordItem = document.createElement('div');
+                    recordItem.className = 'record-item fade-in';
+                    const time = record.time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    const icon = record.amount === 200 ? '🥛' : record.amount === 300 ? '' : '';
+                    recordItem.innerHTML = `
+                        <span>${icon} ${time}</span>
+                        <span style="font-weight: bold; color: #00cec9;">+${record.amount}ml</span>
+                    `;
+                    historyListEl.appendChild(recordItem);
+                });
+            }
+            // 添加总饮水量
+            const total = todayRecords.reduce((sum, record) => sum + record.amount, 0);
+            const totalItem = document.createElement('div');
+            totalItem.className = 'record-item';
+            totalItem.style.borderTop = '2px solid rgba(255,255,255,0.3)';
+            totalItem.style.marginTop = '10px';
+            totalItem.style.fontWeight = 'bold';
+            totalItem.innerHTML = `
+                <span>总计</span>
+                <span>${total}ml</span>
+            `;
+            historyListEl.appendChild(totalItem);
+        }
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 导航点击事件
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    switchPage(page);
+                    // 更新活动状态
+                    document.querySelectorAll('.nav-item').forEach(nav => {
+                        nav.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            // 饮水按钮点击事件
+            document.querySelectorAll('.water-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const ml = parseInt(this.getAttribute('data-ml'));
+                    addWater(ml);
+                });
+            });
+            // 通知图标点击事件
+            document.getElementById('notification-icon').addEventListener('click', function() {
+                // 切换通知状态
+                appState.settings.remindersEnabled = !appState.settings.remindersEnabled;
+                updateNextReminder();
+                saveToLocalStorage();
+                // 更新图标
+                this.textContent = appState.settings.remindersEnabled ? '' : '';
+                // 显示提示
+                showToast(appState.settings.remindersEnabled ? '提醒已开启' : '提醒已关闭');
+            });
+            // 轮播图控制按钮事件
+            document.getElementById('carousel-prev').addEventListener('click', () => {
+                prevCarouselSlide();
+                resetCarouselAutoPlay();
+            });
+            document.getElementById('carousel-next').addEventListener('click', () => {
+                nextCarouselSlide();
+                resetCarouselAutoPlay();
+            });
+            // 轮播图指示器点击事件
+            document.querySelectorAll('.carousel-indicator').forEach(indicator => {
+                indicator.addEventListener('click', function() {
+                    const slideIndex = parseInt(this.getAttribute('data-slide'));
+                    goToCarouselSlide(slideIndex);
+                    resetCarouselAutoPlay();
+                });
+            });
+        }
+        // 重置轮播图自动播放
+        function resetCarouselAutoPlay() {
+            if (appState.carousel.autoPlay) {
+                stopCarouselAutoPlay();
+                startCarouselAutoPlay();
+            }
+        }
+        // 切换页面
+        function switchPage(pageName) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page-container').forEach(page => {
+                page.classList.remove('active');
+            });
+            // 显示目标页面
+            document.getElementById(`${pageName}-page`).classList.add('active');
+            // 如果切换到历史页面，更新数据
+            if (pageName === 'history') {
+                updateWeekChart();
+                updateHistoryList();
+            }
+            // 如果切换到首页，确保轮播图自动播放
+            if (pageName === 'home' && appState.carousel.autoPlay) {
+                startCarouselAutoPlay();
+            } else {
+                stopCarouselAutoPlay();
+            }
+        }
+        // 添加饮水记录
+        function addWater(ml) {
+            // 更新当前饮水量
+            appState.currentWater += ml;
+            if (appState.currentWater > appState.waterGoal) {
+                appState.currentWater = appState.waterGoal;
+            }
+            // 更新上次饮水时间
+            appState.lastDrinkTime = new Date();
+            // 添加记录
+            appState.records.push({
+                time: new Date(),
+                amount: ml
+            });
+            // 限制记录数量
+            if (appState.records.length > 100) {
+                appState.records = appState.records.slice(-100);
+            }
+            // 更新UI
+            updateWaterProgress();
+            updateLastDrinkTime();
+            updateNextReminder();
+            updateWeekChart();
+            updateHistoryList();
+            // 保存数据
+            saveToLocalStorage();
+	    // 显示成功消息
+            showToast(`成功记录 ${ml}ml 饮水！`);
+        }
+        // 设置提醒
+        function setupReminders() {
+            // 检查当前是否在提醒时间段内
+            function isInReminderTime() {
+                if (!appState.settings.remindersEnabled) return false;
+                const now = new Date();
+                const currentTime = now.getHours().toString().padStart(2, '0') + ':' + 
+                                   now.getMinutes().toString().padStart(2, '0');
+                return currentTime >= appState.settings.startTime && 
+                       currentTime <= appState.settings.endTime;
+            }
+            // 定期检查是否需要提醒
+            setInterval(() => {
+                if (isInReminderTime()) {
+                    updateNextReminder();
+                }
+            }, 60000); // 每分钟检查一次
+        }
+        // 显示提醒通知
+        function showReminderNotification() {
+            // 浏览器通知
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(' 喝水提醒', {
+                    body: '该喝水了！保持水分充足很重要哦～',
+                    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%230984e3"/></svg>'
+                });
+            }
+            // 页面标题闪烁
+            let originalTitle = document.title;
+            let blinkCount = 0;
+            const blinkInterval = setInterval(() => {
+                document.title = blinkCount % 2 === 0 ? ' 该喝水了！' : originalTitle;
+                blinkCount++;
+                if (blinkCount > 10) {
+                    clearInterval(blinkInterval);
+                    document.title = originalTitle;
+                }
+            }, 500);
+            // 显示Toast消息
+            showToast(' 喝水提醒：该喝水了！');
+        }
+        // 显示Toast消息
+        function showToast(message) {
+            // 移除现有的toast
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+            // 创建新的toast
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0, 0, 0, 0.8);
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                z-index: 1000;
+                font-size: 14px;
+                animation: fadeInOut 2s ease;
+            `;
+            // 添加动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeInOut {
+                    0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+                    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                    80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                    100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+                }
+            `;
+            document.head.appendChild(style);
+            document.body.appendChild(toast);
+            // 2秒后移除toast
+            setTimeout(() => {
+                toast.remove();
+                style.remove();
+            }, 2000);
+        }
+        // 请求通知权限
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+        // 页面加载完成后初始化应用
+        document.addEventListener('DOMContentLoaded', function() {
+            initApp();
+            requestNotificationPermission();
+        });
+        // 窗口卸载前保存数据
+        window.addEventListener('beforeunload', saveToLocalStorage);
+    </script>
+</body>
+</html>
+
+
